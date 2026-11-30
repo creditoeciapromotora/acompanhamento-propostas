@@ -56,9 +56,22 @@ details summary{cursor:pointer;font-size:12px;color:var(--navy)}
 .chip.on{border-color:var(--orange);outline:2px solid var(--orange)}
 .chip.z{opacity:.45}
 footer{font-size:11px;color:var(--mut);margin-top:14px}
-.lg{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}.lg form{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--orange);border-radius:10px;padding:22px;display:grid;gap:10px;width:min(340px,100%)}.lg h2{margin:0 0 4px;color:var(--navy)}.lg input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
-</style></head><body>
-<div id="login" class="lg" hidden><form id="lf"><h2>Pendências por Banco</h2><input id="em" type="email" placeholder="E-mail" autocomplete="username" required><input id="pw" type="password" placeholder="Senha" autocomplete="current-password" required><button class="sv" type="submit">Entrar</button><div class="red" id="lerr"></div></form></div>
+
+body{margin:0}.lg{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:linear-gradient(160deg,#013680 0%,#0a4ea8 55%,#013680 100%);position:relative}
+.lg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:#f7941d}
+.lgc{background:#fff;border-radius:16px;padding:28px 26px 20px;width:min(380px,100%);box-shadow:0 18px 50px rgba(0,0,0,.35);text-align:center;color:#1f2937}
+.lgl{mix-blend-mode:multiply;display:block;width:min(240px,70%);height:auto;margin:0 auto 14px}
+.lgc h2{margin:0;font-size:20px;color:#013680}
+.lgs{margin:2px 0 18px;color:#6b7280;font-size:13px}
+.lgc form{display:grid;gap:12px;text-align:left}
+.lgc label{display:grid;gap:4px;font-size:12px;font-weight:600;color:#374151}
+.lgc input{font:inherit;font-size:15px;padding:11px 12px;border:1px solid #d5dce8;border-radius:8px;background:#f8fafc;color:#111827}
+.lgc input:focus{outline:2px solid #f7941d;border-color:#f7941d;background:#fff}
+.lgb{background:#f7941d;color:#1f2937;border:0;border-radius:8px;padding:12px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;margin-top:4px}
+.lgb:hover{filter:brightness(.95)}
+.lgerr{color:#dc2626;font-size:13px;min-height:18px}
+.lgf{margin-top:14px;font-size:11px;color:#9ca3af}</style></head><body>
+<div id="login" class="lg" hidden><div class="lgc"><img src="logo.png" alt="Crédito &amp; Cia" class="lgl"><h2>Pendências por Banco</h2><p class="lgs">Acesso da equipe</p><form id="lf"><label>E-mail<input id="em" type="email" placeholder="seu@email.com" autocomplete="username" required></label><label>Senha<input id="pw" type="password" placeholder="Sua senha" autocomplete="current-password" required></label><button class="lgb" type="submit">Entrar</button><div class="lgerr" id="lerr"></div></form><div class="lgf">Uso interno · Crédito &amp; Cia</div></div></div>
 <div class="wrap" id="app" hidden>
 <header><h1>Pendências por Banco</h1><button class="hoje" id="sair" type="button" style="background:transparent;color:#fff;border:1px solid #fff">Sair</button><button class="hoje" id="hoje" type="button"></button></header>
 <div class="tabs"><button class="tab on" id="tc" type="button">Chamar hoje</button><button class="tab" id="tt" type="button">Em andamento</button><button class="tab" id="ta" type="button">AUMENTO</button><button class="tab" id="te" type="button">Encerradas</button></div>
@@ -213,4 +226,7 @@ onAuthStateChanged(auth,u=>{
  render()});
 </script>
 </body></html>
+
+
+
 
