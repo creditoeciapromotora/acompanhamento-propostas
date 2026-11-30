@@ -1,0 +1,216 @@
+﻿<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pendências por Banco</title>
+<style>
+/* Layout: topo navy com "chamar hoje"; matriz banco x etapa em cores fortes (clique abre a lista); cartões de ação por cliente. Cores do Radar. */
+:root{--navy:#013680;--orange:#f7941d;--bg:#eef2f7;--card:#fff;--line:#e1e7ef;--fg:#1f2937;--mut:#6b7280;--chip:#e7edf5;
+--c-sem:#d92d20;--c-desb:#e8890c;--c-anu:#7c3aed;--c-saldo:#0b72c9;--c-ana:#0f766e;--c-paga:#16a34a;--c-rec:#6b7280;--c-pag:#0e9f6e;--c-vid:#0891b2;--alerta:#dc2626;--alertabg:#fdecec;--on:#fff;
+--f:'Segoe UI',system-ui,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1522;--card:#17202f;--line:#26324a;--fg:#e6ebf3;--mut:#93a0b6;--chip:#222e44;--alerta:#f87171;--alertabg:#3a1618;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1522;--card:#17202f;--line:#26324a;--fg:#e6ebf3;--mut:#93a0b6;--chip:#222e44;--alerta:#f87171;--alertabg:#3a1618;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:14px}
+.wrap{max-width:960px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:32px}
+header{background:var(--navy);color:#fff;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 12px;padding:16px max(16px,env(safe-area-inset-left,0px)) 12px;border-bottom:3px solid var(--orange);display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+h1{margin:0;font-size:19px}
+.hoje{background:var(--orange);color:#1f2937;border:0;border-radius:8px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}
+.sc{overflow-x:auto;margin-bottom:12px;border-radius:8px}
+table{border-collapse:separate;border-spacing:3px;width:100%;font-variant-numeric:tabular-nums}
+th{font-size:11px;color:var(--mut);padding:4px 2px;white-space:nowrap}
+th i{display:block;height:4px;border-radius:2px;margin-top:3px}
+td.b{font-weight:700;text-align:left;white-space:nowrap;padding-right:6px;position:sticky;left:0;background:var(--bg)}
+td.k{text-align:center;border-radius:6px;padding:8px 2px;min-width:62px;color:var(--on);font-weight:700;font-size:17px;cursor:pointer;line-height:1.1}
+td.k small{display:block;font-size:10px;font-weight:600;opacity:.95}
+td.k.z{background:var(--chip)!important;color:var(--mut);opacity:.55;cursor:default;font-weight:400}
+td.k.on{outline:3px solid var(--orange)}
+.fx{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.fx input,.fx select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);flex:1 1 110px;min-width:0}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--fg);padding:14px 10px;border-radius:10px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.n{font-size:12px;color:var(--mut);margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--mut);border-radius:8px;padding:10px 12px;margin-bottom:8px;display:grid;gap:6px}
+.card.al{background:var(--alertabg)}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.top b{overflow-wrap:anywhere;font-size:15px}.val{font-weight:700;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.t{background:var(--chip);border-radius:4px;padding:2px 6px;font-size:11px}
+.t.e{color:#fff;font-weight:700}.t.d{background:var(--alerta);color:#fff;font-weight:700}
+.ct{font-size:12px;line-height:1.5}.ct b{font-weight:600}.red{color:var(--alerta);font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts a,.acts button{font:inherit;font-size:12px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--fg);text-decoration:none;cursor:pointer}
+.acts .wa{background:#16a34a;color:#fff;border-color:#16a34a}
+details summary{cursor:pointer;font-size:12px;color:var(--navy)}
+:root[data-theme="dark"] details summary{color:#7aa7ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) details summary{color:#7aa7ff}}
+.ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:6px}
+.ed input,.ed select{font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0}
+.hist{margin:6px 0 0;padding:0;list-style:none;font-size:12px;color:var(--mut)}
+.hist li{padding:2px 0}
+.ok{font-size:11px;color:var(--c-paga)}
+
+.resumo{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px;line-height:1.6}
+.t.r{background:var(--alertabg);color:var(--alerta);font-weight:700}
+.sv{background:var(--navy);color:#fff;border:0;border-radius:6px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{border:2px solid transparent;color:#fff;border-radius:8px;padding:8px 10px;font:inherit;font-weight:700;cursor:pointer;font-size:13px}
+.chip.on{border-color:var(--orange);outline:2px solid var(--orange)}
+.chip.z{opacity:.45}
+footer{font-size:11px;color:var(--mut);margin-top:14px}
+.lg{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}.lg form{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--orange);border-radius:10px;padding:22px;display:grid;gap:10px;width:min(340px,100%)}.lg h2{margin:0 0 4px;color:var(--navy)}.lg input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+</style></head><body>
+<div id="login" class="lg" hidden><form id="lf"><h2>Pendências por Banco</h2><input id="em" type="email" placeholder="E-mail" autocomplete="username" required><input id="pw" type="password" placeholder="Senha" autocomplete="current-password" required><button class="sv" type="submit">Entrar</button><div class="red" id="lerr"></div></form></div>
+<div class="wrap" id="app" hidden>
+<header><h1>Pendências por Banco</h1><button class="hoje" id="sair" type="button" style="background:transparent;color:#fff;border:1px solid #fff">Sair</button><button class="hoje" id="hoje" type="button"></button></header>
+<div class="tabs"><button class="tab on" id="tc" type="button">Chamar hoje</button><button class="tab" id="tt" type="button">Em andamento</button><button class="tab" id="ta" type="button">AUMENTO</button><button class="tab" id="te" type="button">Encerradas</button></div>
+<div class="chips" id="chips"></div>
+<div class="resumo" id="resumo"></div>
+<div class="sc"><table id="mx"></table></div>
+<div class="fx">
+<input id="q" type="search" placeholder="Buscar cliente">
+<select id="fb"><option value="">Todos os bancos</option></select>
+<select id="fd"><option value="">Todos os donos</option></select>
+<select id="fe"><option value="">Todas as etapas</option></select>
+<select id="fm"><option value="">Todas as modalidades</option></select>
+</div>
+<div class="n" id="n"></div>
+<div id="lista"></div>
+<footer id="foot"></footer>
+</div>
+<script>
+let D={props:[],bancos:[]};
+const ET=[['sem_assinar','Ag. assinatura','var(--c-sem)'],['analise','Em análise','var(--c-ana)'],['desbloqueio','Ag. desbloqueio','var(--c-desb)'],['video','Ag. vídeo chamada','var(--c-vid)'],['saldo','Ag. saldo','var(--c-saldo)'],['anuencia','Ag. anuência','var(--c-anu)'],['pagamento','Ag. pagamento','var(--c-pag)'],['paga','PAGAS','var(--c-paga)'],['recusada','Recusada','var(--c-rec)'],['desistiu','Desistiu','var(--c-rec)'],['cancelada_inss','Cancelada (mudança do INSS)','var(--c-rec)']];
+const BANCOS=['BRB Connect','BRB Nova','Finanto','iCred','Facta','Mercantil','C6','Outro'];
+const DONOS=['','Clara','Nicoly','Taty','Ana','Madepinus'];
+const ENC=['recusada','desistiu','cancelada_inss'];
+const ABERTA=['sem_assinar','analise','desbloqueio','video','saldo','anuencia','pagamento'];
+const isAum=p=>(p.mod||'').toUpperCase()==='AUMENTO';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R$=v=>v?'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+const hojeISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dif=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const br=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'';
+let db=null,edits={},selB='',selE='',modo='c';
+// registro efetivo = base + edicao da pagina quando mais nova
+function efetivo(p){const e=edits[p.id];if(!e||!(e.t>p.atualizado))return p;
+ const q={...p};if(e.etapa)q.etapa=e.etapa;if(e.ultimo)q.ultimo=e.ultimo;if(e.proximo)q.proximo=e.proximo;if(e.obs!=null)q.obs=e.obs;if(e.banco)q.banco=e.banco;if(e.dono)q.dono=e.dono;
+ q.historico=(p.historico||[]).concat(e.hist||[]);return q}
+const recs=()=>D.props.map(efetivo);
+const conf=p=>p.confirmada!==false;
+function dias(p){const h=p.historico||[];const d=h.length?h[h.length-1].d:'';return d?Math.max(0,dif(d,hojeISO())):0}
+const risco=p=>ABERTA.includes(p.etapa)&&/PORT/i.test(p.mod||'');
+function alerta(p){if(!ABERTA.includes(p.etapa))return '';const h=hojeISO();
+
+ if(p.proximo&&p.proximo.d<=h)return 'Próximo contato vencido';
+ if(dias(p)>=3)return 'Parada há '+dias(p)+' dias';return ''}
+const falta=p=>[!p.tel&&!p.so_face&&'telefone',!p.dono&&'dono',(!p.banco||p.banco==='Banco ?')&&'banco',!p.canal&&'canal'].filter(Boolean);
+const precisa=p=>ABERTA.includes(p.etapa)&&(!conf(p)||falta(p).length>0);
+function ordena(a,b){const A=alerta(a),B=alerta(b);const w=x=>x.startsWith('Próximo')?0:x?1:2;return w(A)-w(B)||dias(b)-dias(a)}
+function filtrar(chamar,ignora){const q=$('q').value.toLowerCase(),fb=$('fb').value,fd=$('fd').value,fe=$('fe').value,fm=$('fm').value;
+ return recs().filter(p=>(!q||p.cliente.toLowerCase().includes(q))&&(!fd||p.dono===fd)&&(!fm||p.mod===fm)
+ &&(ignora||((!(selB||fb)||p.banco===(selB||fb))&&(!(selE||fe)||p.etapa===(selE||fe))))
+ &&(modo==='a'?isAum(p):(!isAum(p)&&(modo==='e'?ENC.includes(p.etapa):(modo==='p'||modo==='c')?ABERTA.includes(p.etapa):(ABERTA.includes(p.etapa)||p.etapa===selE))))
+ &&(!chamar||alerta(p)))}
+function render(){
+ const raw=recs(),all=raw,exA=all.filter(p=>!isAum(p));const nota={};(D.bancos||[]).forEach(b=>nota[b.nome]=b.nota);const bancos=[...new Set((D.bancos||[]).map(b=>b.nome).concat(all.map(p=>p.banco)))];
+ let h='<tr><th></th>'+ET.slice(0,8).map(e=>'<th data-ch="'+e[0]+'" style="cursor:pointer'+(selE===e[0]?';color:var(--orange)':'')+'">'+e[1]+'<i style="background:'+e[2]+'"></i></th>').join('')+'</tr>';
+ bancos.forEach(b=>{h+='<tr><td class="b">'+esc(b)+(nota[b]&&!all.some(p=>p.banco===b)?'<small style="display:block;font-weight:400;color:var(--alerta);font-size:10px">'+esc(nota[b])+'</small>':'')+'</td>'+ET.slice(0,8).map(e=>{const l=exA.filter(p=>p.banco===b&&p.etapa===e[0]);
+  if(!l.length)return '<td class="k z">0</td>';const mx=Math.max(...l.map(dias));
+  const forte=ABERTA.includes(e[0]);
+  return '<td class="k'+(selB===b&&selE===e[0]?' on':'')+'" style="background:'+e[2]+(forte?'':';opacity:.75')+'" data-b="'+esc(b)+'" data-e="'+e[0]+'">'+l.length+(forte&&mx?'<small>'+mx+'d parado</small>':'')+'</td>'}).join('')+'</tr>'});
+ $('mx').innerHTML=h;
+ const ab=exA.filter(p=>ABERTA.includes(p.etapa)),nConf=ab.filter(p=>p.conferida===hojeISO()).length,nR=ab.filter(risco).length;
+ $('resumo').innerHTML='<b>'+ab.length+'</b> em andamento · <b>'+nConf+'</b> conferidas hoje · <b>'+(ab.length-nConf)+'</b> a conferir';
+ const op=raw.filter(p=>!isAum(p)&&ABERTA.includes(p.etapa));$('resumo').innerHTML+='<br><span class="red">'+op.filter(p=>!p.tel&&!p.so_face).length+' sem telefone · '+op.filter(p=>!p.dono).length+' sem dono · '+op.filter(p=>!p.banco||p.banco==='Banco ?').length+' sem banco</span>';
+ $('te').textContent='Encerradas '+exA.filter(p=>ENC.includes(p.etapa)).length;$('ta').textContent='AUMENTO '+all.filter(p=>isAum(p)).length;
+ const nCh=exA.filter(p=>alerta(p)).length;
+ $('hoje').hidden=true;$('tc').textContent='Chamar hoje '+nCh;$('tt').textContent='Em andamento '+ab.length;
+ const pop=modo==='a'?all.filter(isAum):modo==='e'?exA.filter(p=>ENC.includes(p.etapa)):exA.filter(p=>ABERTA.includes(p.etapa)||p.etapa==='paga');
+ const cl=modo==='a'?ET:modo==='e'?ET.slice(8):ET.slice(0,8);
+ $('chips').innerHTML=cl.map(e=>{const n=pop.filter(p=>p.etapa===e[0]).length;return '<button type="button" class="chip'+(selE===e[0]?' on':'')+(n?'':' z')+'" style="background:'+e[2]+'" data-ch="'+e[0]+'">'+e[1]+' '+n+'</button>'}).join('');
+ const chamar=modo==='c'&&!selB&&!selE;
+ const rs=filtrar(chamar,false).filter(p=>modo!=='p'||precisa(p)).sort(modo==='c'?ordena:((a,b)=>ET.findIndex(x=>x[0]===a.etapa)-ET.findIndex(x=>x[0]===b.etapa)||dias(b)-dias(a)));
+ $('n').textContent=(chamar?'Quem chamar hoje: ':'')+rs.length+' propostas'+(selB?' · '+selB:'')+(selE?' · '+ET.find(x=>x[0]===selE)[1]:'');
+ $('tc').classList.toggle('on',modo==='c');$('tt').classList.toggle('on',modo==='t');$('te').classList.toggle('on',modo==='e');$('ta').classList.toggle('on',modo==='a');
+ if(modo==='a'){$('lista').innerHTML=rs.length?ET.map(g=>{const l=rs.filter(p=>p.etapa===g[0]);return l.length?'<div class="n"><b>'+g[1]+' · '+l.length+'</b></div>'+l.map(card).join(''):''}).join('')+'<div class="n">Aumento paga só em janeiro.</div>':'<div class="n">Nenhum aumento aguardando assinatura</div>'}
+ else $('lista').innerHTML=rs.map(card).join('')||'<div class="n">Nada neste filtro.</div>';
+ $('foot').textContent='CPF mascarado. Etapa vem do site do banco. Mudanças feitas aqui ficam salvas para todos.';
+}
+function card(p){const et=ET.find(e=>e[0]===p.etapa)||ET[4],a=alerta(p),d=dias(p);
+ const tel=(p.tel||'').replace(/\D/g,''),wa=tel.length>=10?'https://wa.me/'+(tel.startsWith('55')&&tel.length>11?tel:'55'+tel):'';
+ const hist=(p.historico||[]).slice().reverse().map(x=>'<li>'+br(x.d)+' · '+esc((ET.find(e=>e[0]===x.etapa)||[0,x.etapa])[1])+(x.nota?' · '+esc(x.nota):'')+'</li>').join('');
+ const aberto=ABERTA.includes(p.etapa);
+ return '<div class="card'+(a?' al':'')+'" style="border-left-color:'+et[2]+'" data-id="'+p.id+'"><div class="top"><b>'+esc(p.cliente)+'</b><span class="val">'+R$(p.valor)+'</span></div>'
+ +'<div class="tags"><span class="t e" style="background:'+et[2]+'">'+et[1]+'</span>'+(aberto?'<span class="t'+(d>=3?' d':'')+'">'+d+' dia'+(d==1?'':'s')+' parado</span>':'')
+ +(risco(p)?'<span class="t">Anuência 02/12: confirmar no Meu INSS até 16h</span>':'')+'<span class="t">'+esc(p.banco)+'</span>'+(p.mod?'<span class="t">'+esc(p.mod)+'</span>':'')+''+(p.dono?'<span class="t">dono: '+esc(p.dono)+'</span>':'')+(p.canal?'<span class="t">'+esc(p.canal)+'</span>':'')+(p.so_face&&!p.tel?'<span class="t">só pelo Face</span>':'')+'</div>'
+ +(falta(p).length?'<div class="ct red">FALTA: '+falta(p).join(', ')+'</div>':'')
+ +(conf(p)?'':'<div class="ct red">SEM Nº DE PROPOSTA: não confirmada como digitada no banco</div>')
+ +'<div class="ct">'+(p.proposta?'Proposta '+esc(p.proposta)+' · ':'')+(p.conferida?'conferida '+br(p.conferida)+' · ':'a conferir no site do banco · ')+(p.tel?'<b>'+esc(p.tel)+'</b> · ':'')+esc(p.cpf)+(p.status_banco?' · banco: '+esc(p.status_banco):'')+'</div>'
+ +(aberto?'<div class="ct">'+(a?'<span class="red">'+a+'</span><br>':'')
+ +'<b>Último:</b> '+(p.ultimo?br(p.ultimo.d)+' · '+esc(p.ultimo.quem)+' · '+esc(p.ultimo.txt):'nenhum')
+ +(p.ultimo?'':' <span class="t">sem contato registrado</span>')+'<br><b>Próximo:</b> '+(p.proximo?br(p.proximo.d)+' · '+esc(p.proximo.txt):'não marcado')+'</div>':'')
+ +((p.sa||p.uc||p.oa)?'<div class="ct"><b>Ana:</b> '+[p.sa,p.uc,p.oa].filter(Boolean).map(esc).join(' · ')+'</div>':'')
+ +'<div class="acts">'+(wa?'<a class="wa" href="'+wa+'" target="_blank" rel="noopener">WhatsApp</a>':'')+(p.tel?'<button type="button" data-cp="'+esc(p.tel)+'">Copiar telefone</button>':'')+'</div>'
+ +'<details><summary>Atualizar e ver histórico</summary><div class="ed">'
+ +'<select data-f="etapa">'+ET.map(e=>'<option value="'+e[0]+'"'+(e[0]===p.etapa?' selected':'')+'>'+e[1]+'</option>').join('')+'</select>'
+ +'<select data-f="banco">'+BANCOS.map(b=>'<option'+(b===p.banco?' selected':'')+'>'+b+'</option>').join('')+(BANCOS.includes(p.banco)?'':'<option selected>'+esc(p.banco)+'</option>')+'</select><input data-f="bancoOutro" placeholder="Outro banco (se escolher Outro)">'
+ +'<select data-f="dono">'+DONOS.map(b=>'<option'+(b===p.dono?' selected':'')+'>'+b+'</option>').join('')+(p.dono&&!DONOS.includes(p.dono)?'<option selected>'+esc(p.dono)+'</option>':'')+'</select>'
+ +'<select data-f="quem"><option>Ana</option><option>Clara</option><option>Nicoly</option><option>Taty</option></select>'
+ +'<input data-f="contato" placeholder="O que foi dito (1 linha)">'
+ +'<input data-f="pdata" type="date"><input data-f="ptxt" placeholder="O que cobrar">'
+ +'<button type="button" data-sv="1" class="sv">Salvar</button></div><span class="ok" data-ok></span><ul class="hist">'+hist+'</ul></details></div>'}
+document.addEventListener('click',ev=>{const t=ev.target;
+ const k=t.closest('td.k:not(.z)');if(k){const same=selB===k.dataset.b&&selE===k.dataset.e;selB=same?'':k.dataset.b;selE=same?'':k.dataset.e;if(!same)modo='t';render();return}
+ if(t.id==='hoje'||t.id==='tc'){modo='c';selB=selE='';render();return}
+ const ch=t.closest('[data-ch]');if(ch){const v=ch.dataset.ch;selE=selE===v?'':v;selB=selE?selB:'';if(modo==='c'&&selE)modo='t';render();return}
+ if(t.id==='ta'){modo='a';selB=selE='';render();return}
+ if(t.id==='te'){modo='e';selB=selE='';render();return}
+ if(t.id==='tp'){modo='p';selB=selE='';render();return}
+ if(t.id==='tt'){modo='t';selB=selE='';render();return}
+ if(t.dataset.cp){const v=t.dataset.cp;const ok=()=>{t.textContent='Copiado'};
+  (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(ok,()=>{const r=document.createRange();r.selectNodeContents(t);t.textContent=v;getSelection().removeAllRanges();getSelection().addRange(r)});return}
+ if(t.dataset.sv){salvar(t.closest('.card'))}});
+async function salvar(c){const id=c.dataset.id,p=D.props.find(x=>x.id===id),cur=efetivo(p);const g=f=>c.querySelector('[data-f="'+f+'"]').value.trim();
+ const msg=c.querySelector('[data-ok]');if(!db){msg.textContent='Salvar indisponível aqui.';return}
+ const e={...(edits[id]||{}),id,t:new Date().toISOString()};const h=hojeISO(),hist=(edits[id]&&edits[id].hist&&edits[id].t>p.atualizado)?edits[id].hist.slice():[];
+ const et=g('etapa');if(et!==cur.etapa){e.etapa=et;hist.push({d:h,etapa:et,nota:'mudado no painel'})}
+ const ct=g('contato');if(ct){e.ultimo={d:h,quem:g('quem'),txt:ct};hist.push({d:h,etapa:et,nota:g('quem')+': '+ct})}
+ if(g('pdata')){e.proximo={d:g('pdata'),txt:g('ptxt')}}
+ let bk=g('banco');if(bk==='Outro')bk=g('bancoOutro')||cur.banco;if(bk&&bk!==cur.banco){e.banco=bk;hist.push({d:h,etapa:et,nota:'banco: '+bk})}
+ const dn=g('dono');if(dn&&dn!==cur.dono){e.dono=dn;hist.push({d:h,etapa:et,nota:'dono: '+dn})}
+ e.hist=hist;if(e.etapa===undefined&&cur.etapa!==p.etapa)e.etapa=cur.etapa;
+ try{await db.doc('painel_edicoes/'+id).set(e);edits[id]=e;msg.textContent='Salvo.';render()}catch(x){msg.textContent='Não salvou ('+(x&&x.code||'erro')+').'}}
+['q','fb','fd','fe','fm'].forEach(i=>$(i).addEventListener('input',()=>{selB=selE='';render()}));
+function popularFiltros(){
+ const f=(id,txt,vals)=>{const s=$(id),v=s.value;s.length=1;vals.forEach(x=>s.add(new Option(x[1]??x,x[0]??x)));s.value=v};
+ f('fb','',[...new Set(D.props.map(p=>p.banco))].sort());
+ f('fd','',[...new Set(D.props.map(p=>p.dono).filter(Boolean))].sort());
+ f('fm','',[...new Set(D.props.map(p=>p.mod).filter(Boolean))].sort());
+ f('fe','',ET.map(e=>[e[0],e[1]]))}
+['q','fb','fd','fe','fm'].forEach(i=>$(i).addEventListener('input',()=>{selB=selE='';render()}));
+$('sair').addEventListener('click',()=>window.sair&&window.sair());
+</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,collection,doc,setDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {firebaseConfig} from './firebase-config.js';
+const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
+let subs=[];
+db={doc:path=>({set:e=>setDoc(doc(fs,...path.split('/')),e)})};
+window.sair=()=>signOut(auth);
+const msgErr=c=>({'auth/invalid-credential':'E-mail ou senha incorretos.','auth/too-many-requests':'Muitas tentativas. Aguarde um pouco.','auth/network-request-failed':'Sem conexão.'}[c]||'Não foi possível entrar ('+c+').');
+document.getElementById('lf').addEventListener('submit',async ev=>{ev.preventDefault();const er=document.getElementById('lerr');er.textContent='';
+ try{await signInWithEmailAndPassword(auth,document.getElementById('em').value.trim(),document.getElementById('pw').value)}catch(x){er.textContent=msgErr(x.code)}});
+onAuthStateChanged(auth,u=>{
+ subs.forEach(f=>f());subs=[];
+ document.getElementById('login').hidden=!!u;document.getElementById('app').hidden=!u;
+ if(!u){D={props:[],bancos:[]};edits={};return}
+ const erro=x=>{document.getElementById('foot').textContent='Sem permissão para ler os dados ('+(x&&x.code||'erro')+').'};
+ subs.push(onSnapshot(collection(fs,'painel_props'),s=>{D.props=s.docs.map(d=>d.data());popularFiltros();render()},erro));
+ subs.push(onSnapshot(doc(fs,'painel_meta','bancos'),s=>{D.bancos=(s.data()&&s.data().lista)||[];render()},erro));
+ subs.push(onSnapshot(collection(fs,'painel_edicoes'),s=>{edits={};s.docs.forEach(d=>{edits[d.id]=d.data()});render()},erro));
+ render()});
+</script>
+</body></html>
+
