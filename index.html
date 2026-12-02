@@ -3,7 +3,7 @@
 <style>
 /* Layout: topo navy com "chamar hoje"; matriz banco x etapa em cores fortes (clique abre a lista); cartões de ação por cliente. Cores do Radar. */
 :root{--navy:#013680;--orange:#f7941d;--bg:#eef2f7;--card:#fff;--line:#e1e7ef;--fg:#1f2937;--mut:#6b7280;--chip:#e7edf5;
---c-sem:#d92d20;--c-desb:#e8890c;--c-anu:#7c3aed;--c-saldo:#0b72c9;--c-ana:#0f766e;--c-paga:#16a34a;--c-rec:#6b7280;--c-pag:#0e9f6e;--c-vid:#0891b2;--alerta:#dc2626;--alertabg:#fdecec;--on:#fff;
+--c-sem:#d92d20;--c-desb:#e8890c;--c-anu:#7c3aed;--c-saldo:#0b72c9;--c-ana:#0f766e;--c-paga:#16a34a;--c-rec:#6b7280;--c-pag:#0e9f6e;--c-vid:#0891b2;--c-red:#c026d3;--alerta:#dc2626;--alertabg:#fdecec;--on:#fff;
 --f:'Segoe UI',system-ui,Arial,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1522;--card:#17202f;--line:#26324a;--fg:#e6ebf3;--mut:#93a0b6;--chip:#222e44;--alerta:#f87171;--alertabg:#3a1618;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0e1522;--card:#17202f;--line:#26324a;--fg:#e6ebf3;--mut:#93a0b6;--chip:#222e44;--alerta:#f87171;--alertabg:#3a1618;color-scheme:dark}
@@ -91,11 +91,11 @@ body{margin:0}.lg{min-height:100vh;display:flex;align-items:center;justify-conte
 </div>
 <script>
 let D={props:[],bancos:[]};
-const ET=[['sem_assinar','Ag. assinatura','var(--c-sem)'],['analise','Em análise','var(--c-ana)'],['desbloqueio','Ag. desbloqueio','var(--c-desb)'],['video','Ag. vídeo chamada','var(--c-vid)'],['saldo','Ag. saldo','var(--c-saldo)'],['anuencia','Ag. anuência','var(--c-anu)'],['pagamento','Ag. pagamento','var(--c-pag)'],['paga','PAGAS','var(--c-paga)'],['recusada','Recusada','var(--c-rec)'],['desistiu','Desistiu','var(--c-rec)'],['cancelada_inss','Cancelada (mudança do INSS)','var(--c-rec)']];
+const ET=[['sem_assinar','Ag. assinatura','var(--c-sem)'],['analise','Em análise','var(--c-ana)'],['desbloqueio','Ag. desbloqueio','var(--c-desb)'],['video','Ag. vídeo chamada','var(--c-vid)'],['saldo','Ag. saldo','var(--c-saldo)'],['anuencia','Ag. anuência','var(--c-anu)'],['pagamento','Ag. pagamento','var(--c-pag)'],['redigitar','REDIGITAR (contatar cliente)','var(--c-red)'],['paga','PAGAS','var(--c-paga)'],['recusada','Recusada','var(--c-rec)'],['desistiu','Desistiu','var(--c-rec)'],['cancelada_inss','Cancelada (mudança do INSS)','var(--c-rec)']];
 const BANCOS=['BRB Connect','BRB Nova','Finanto','iCred','Facta','Mercantil','C6','Outro'];
 const DONOS=['','Clara','Nicoly','Taty','Ana','Madepinus'];
 const ENC=['recusada','desistiu','cancelada_inss'];
-const ABERTA=['sem_assinar','analise','desbloqueio','video','saldo','anuencia','pagamento'];
+const ABERTA=['sem_assinar','analise','desbloqueio','video','saldo','anuencia','pagamento','redigitar'];
 const isAum=p=>(p.mod||'').toUpperCase()==='AUMENTO';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -103,7 +103,7 @@ const R$=v=>v?'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFra
 const hojeISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dif=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const br=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'';
-let db=null,edits={},selB='',selE='',modo='c';
+let CPFV={},db=null,edits={},selB='',selE='',modo='c';
 // registro efetivo = base + edicao da pagina quando mais nova
 function efetivo(p){const e=edits[p.id];if(!e||!(e.t>p.atualizado))return p;
  const q={...p};if(e.etapa)q.etapa=e.etapa;if(e.ultimo)q.ultimo=e.ultimo;if(e.proximo)q.proximo=e.proximo;if(e.obs!=null)q.obs=e.obs;if(e.banco)q.banco=e.banco;if(e.dono)q.dono=e.dono;
@@ -126,8 +126,8 @@ function filtrar(chamar,ignora){const q=$('q').value.toLowerCase(),fb=$('fb').va
  &&(!chamar||alerta(p)))}
 function render(){
  const raw=recs(),all=raw,exA=all.filter(p=>!isAum(p));const nota={};(D.bancos||[]).forEach(b=>nota[b.nome]=b.nota);const bancos=[...new Set((D.bancos||[]).map(b=>b.nome).concat(all.map(p=>p.banco)))];
- let h='<tr><th></th>'+ET.slice(0,8).map(e=>'<th data-ch="'+e[0]+'" style="cursor:pointer'+(selE===e[0]?';color:var(--orange)':'')+'">'+e[1]+'<i style="background:'+e[2]+'"></i></th>').join('')+'</tr>';
- bancos.forEach(b=>{h+='<tr><td class="b">'+esc(b)+(nota[b]&&!all.some(p=>p.banco===b)?'<small style="display:block;font-weight:400;color:var(--alerta);font-size:10px">'+esc(nota[b])+'</small>':'')+'</td>'+ET.slice(0,8).map(e=>{const l=exA.filter(p=>p.banco===b&&p.etapa===e[0]);
+ let h='<tr><th></th>'+ET.slice(0,9).map(e=>'<th data-ch="'+e[0]+'" style="cursor:pointer'+(selE===e[0]?';color:var(--orange)':'')+'">'+e[1]+'<i style="background:'+e[2]+'"></i></th>').join('')+'</tr>';
+ bancos.forEach(b=>{h+='<tr><td class="b">'+esc(b)+(nota[b]&&!all.some(p=>p.banco===b)?'<small style="display:block;font-weight:400;color:var(--alerta);font-size:10px">'+esc(nota[b])+'</small>':'')+'</td>'+ET.slice(0,9).map(e=>{const l=exA.filter(p=>p.banco===b&&p.etapa===e[0]);
   if(!l.length)return '<td class="k z">0</td>';const mx=Math.max(...l.map(dias));
   const forte=ABERTA.includes(e[0]);
   return '<td class="k'+(selB===b&&selE===e[0]?' on':'')+'" style="background:'+e[2]+(forte?'':';opacity:.75')+'" data-b="'+esc(b)+'" data-e="'+e[0]+'">'+l.length+(forte&&mx?'<small>'+mx+'d parado</small>':'')+'</td>'}).join('')+'</tr>'});
@@ -139,7 +139,7 @@ function render(){
  const nCh=exA.filter(p=>alerta(p)).length;
  $('hoje').hidden=true;$('tc').textContent='Chamar hoje '+nCh;$('tt').textContent='Em andamento '+ab.length;
  const pop=modo==='a'?all.filter(isAum):modo==='e'?exA.filter(p=>ENC.includes(p.etapa)):exA.filter(p=>ABERTA.includes(p.etapa)||p.etapa==='paga');
- const cl=modo==='a'?ET:modo==='e'?ET.slice(8):ET.slice(0,8);
+ const cl=modo==='a'?ET:modo==='e'?ET.slice(9):ET.slice(0,9);
  $('chips').innerHTML=cl.map(e=>{const n=pop.filter(p=>p.etapa===e[0]).length;return '<button type="button" class="chip'+(selE===e[0]?' on':'')+(n?'':' z')+'" style="background:'+e[2]+'" data-ch="'+e[0]+'">'+e[1]+' '+n+'</button>'}).join('');
  const chamar=modo==='c'&&!selB&&!selE;
  const rs=filtrar(chamar,false).filter(p=>modo!=='p'||precisa(p)).sort(modo==='c'?ordena:((a,b)=>ET.findIndex(x=>x[0]===a.etapa)-ET.findIndex(x=>x[0]===b.etapa)||dias(b)-dias(a)));
@@ -158,12 +158,12 @@ function card(p){const et=ET.find(e=>e[0]===p.etapa)||ET[4],a=alerta(p),d=dias(p
  +(risco(p)?'<span class="t">Anuência 02/12: confirmar no Meu INSS até 16h</span>':'')+'<span class="t">'+esc(p.banco)+'</span>'+(p.mod?'<span class="t">'+esc(p.mod)+'</span>':'')+''+(p.dono?'<span class="t">dono: '+esc(p.dono)+'</span>':'')+(p.canal?'<span class="t">'+esc(p.canal)+'</span>':'')+(p.so_face&&!p.tel?'<span class="t">só pelo Face</span>':'')+'</div>'
  +(falta(p).length?'<div class="ct red">FALTA: '+falta(p).join(', ')+'</div>':'')
  +(conf(p)?'':'<div class="ct red">SEM Nº DE PROPOSTA: não confirmada como digitada no banco</div>')
- +'<div class="ct">'+(p.proposta?'Proposta '+esc(p.proposta)+' · ':'')+(p.conferida?'conferida '+br(p.conferida)+' · ':'a conferir no site do banco · ')+(p.tel?'<b>'+esc(p.tel)+'</b> · ':'')+esc(p.cpf)+(p.status_banco?' · banco: '+esc(p.status_banco):'')+'</div>'
+ +'<div class="ct">'+(p.proposta?'Proposta '+esc(p.proposta)+' · ':'')+(p.conferida?'conferida '+br(p.conferida)+' · ':'a conferir no site do banco · ')+(p.tel?'<b>'+esc(p.tel)+'</b> · ':'')+esc(p.cf&&CPFV[p.id]?p.cf:p.cpf)+(p.status_banco?' · banco: '+esc(p.status_banco):'')+'</div>'
  +(aberto?'<div class="ct">'+(a?'<span class="red">'+a+'</span><br>':'')
  +'<b>Último:</b> '+(p.ultimo?br(p.ultimo.d)+' · '+esc(p.ultimo.quem)+' · '+esc(p.ultimo.txt):'nenhum')
  +(p.ultimo?'':' <span class="t">sem contato registrado</span>')+'<br><b>Próximo:</b> '+(p.proximo?br(p.proximo.d)+' · '+esc(p.proximo.txt):'não marcado')+'</div>':'')
  +((p.sa||p.uc||p.oa)?'<div class="ct"><b>Ana:</b> '+[p.sa,p.uc,p.oa].filter(Boolean).map(esc).join(' · ')+'</div>':'')
- +'<div class="acts">'+(wa?'<a class="wa" href="'+wa+'" target="_blank" rel="noopener">WhatsApp</a>':'')+(p.tel?'<button type="button" data-cp="'+esc(p.tel)+'">Copiar telefone</button>':'')+'</div>'
+ +'<div class="acts">'+(wa?'<a class="wa" href="'+wa+'" target="_blank" rel="noopener">WhatsApp</a>':'')+(p.tel?'<button type="button" data-cp="'+esc(p.tel)+'">Copiar telefone</button>':'')+(p.cf?'<button type="button" data-rv="'+p.id+'">'+(CPFV[p.id]?'Ocultar CPF':'Ver CPF')+'</button><button type="button" data-cp="'+esc(p.cf)+'">Copiar CPF</button>':'')+'</div>'
  +'<details><summary>Atualizar e ver histórico</summary><div class="ed">'
  +'<select data-f="etapa">'+ET.map(e=>'<option value="'+e[0]+'"'+(e[0]===p.etapa?' selected':'')+'>'+e[1]+'</option>').join('')+'</select>'
  +'<select data-f="banco">'+BANCOS.map(b=>'<option'+(b===p.banco?' selected':'')+'>'+b+'</option>').join('')+(BANCOS.includes(p.banco)?'':'<option selected>'+esc(p.banco)+'</option>')+'</select><input data-f="bancoOutro" placeholder="Outro banco (se escolher Outro)">'
@@ -173,6 +173,7 @@ function card(p){const et=ET.find(e=>e[0]===p.etapa)||ET[4],a=alerta(p),d=dias(p
  +'<input data-f="pdata" type="date"><input data-f="ptxt" placeholder="O que cobrar">'
  +'<button type="button" data-sv="1" class="sv">Salvar</button></div><span class="ok" data-ok></span><ul class="hist">'+hist+'</ul></details></div>'}
 document.addEventListener('click',ev=>{const t=ev.target;
+ if(t.dataset&&t.dataset.rv){CPFV[t.dataset.rv]=!CPFV[t.dataset.rv];render();return}
  const k=t.closest('td.k:not(.z)');if(k){const same=selB===k.dataset.b&&selE===k.dataset.e;selB=same?'':k.dataset.b;selE=same?'':k.dataset.e;if(!same)modo='t';render();return}
  if(t.id==='hoje'||t.id==='tc'){modo='c';selB=selE='';render();return}
  const ch=t.closest('[data-ch]');if(ch){const v=ch.dataset.ch;selE=selE===v?'':v;selB=selE?selB:'';if(modo==='c'&&selE)modo='t';render();return}
@@ -233,6 +234,7 @@ onAuthStateChanged(auth,u=>{
  render()});
 </script>
 </body></html>
+
 
 
 
